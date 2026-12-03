@@ -1,0 +1,26 @@
+# Proxy inverso con HTTPS automático (Let's Encrypt). Requisitos: el dominio apunta a este servidor
+# y los puertos 80 y 443 están abiertos.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMINIO} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+
+	# El API y el webhook de Wompi
+	handle /api/* {
+		reverse_proxy backend:5000
+	}
+
+	# Todo lo demás es la aplicación web
+	handle {
+		reverse_proxy frontend:80
+	}
+}

@@ -1,34 +1,80 @@
+name: escuela-futbol
+
 services:
   db:
     image: mysql:8
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en el archivo .env}
+      MYSQL_DATABASE: escuela_futbol
+      MYSQL_USER: ${DB_USER:-app_escuela}          # no puede ser "root"
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
     volumes:
       - db_data:/var/lib/mysql
+      # database.sql se importa SOLO la primera vez (volumen vacío). Si lo cambias:
+      #   docker compose down -v && docker compose up --build
+      - ./backend/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
     ports:
-      - "3306:3306"
+      - "${DB_PORT_HOST:-3307}:3306"               # para conectarte con DBeaver/Workbench
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   backend:
-    build: ./escuelaIERD/escuelaIERD/backend
-    ports:
-      - "5000:5000"
-    env_file:
-      - ./escuelaIERD/escuelaIERD/backend/.env
+    build: ./backend
+    restart: unless-stopped
     environment:
+      PORT: 5000
       DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-app_escuela}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: escuela_futbol
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      CORS_ORIGIN: ${FRONTEND_URL:-http://localhost:8080}
+      PASARELA_MODO: ${PASARELA_MODO:-simulado}
+      WOMPI_ENV: ${WOMPI_ENV:-sandbox}
+      WOMPI_PUBLIC_KEY: ${WOMPI_PUBLIC_KEY:-}
+      WOMPI_INTEGRITY_SECRET: ${WOMPI_INTEGRITY_SECRET:-}
+      WOMPI_EVENTS_SECRET: ${WOMPI_EVENTS_SECRET:-}
+      PAGO_MONTO_MINIMO: ${PAGO_MONTO_MINIMO:-5000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Escuela de Fútbol IERD <no-reply@localhost>}
+      EXPOSE_RESET_TOKEN: ${EXPOSE_RESET_TOKEN:-false}
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   frontend:
     build:
-      context: ./escuelaIERD/escuelaIERD
+      context: ./frontend
       args:
-        VITE_API_URL: http://localhost:5000/api
+        # La usa el NAVEGADOR (no otro contenedor): por eso es localhost y no "backend".
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
+    restart: unless-stopped
     ports:
-      - "8080:80"
+      - "${FRONTEND_PORT:-8080}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   db_data:

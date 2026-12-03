@@ -1,35 +1,103 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [ main, develop ]
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+# Si llega un push nuevo a la misma rama, cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  lint-and-test:
+  backend:
+    name: Backend (lint + pruebas con MySQL)
     runs-on: ubuntu-latest
-
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: escuela_futbol
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     defaults:
       run:
-        working-directory: ./escuelaIERD/escuelaIERD/backend
-
+        working-directory: backend
+    env:
+      # Las pruebas borran los datos de la base: aquí es una base desechable del CI
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: escuela_futbol
     steps:
-      - name: Checkout código
-        uses: actions/checkout@v4
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: escuelaIERD/escuelaIERD/backend/package-lock.json
-
-      - name: Instalar dependencias
-        run: npm install
-
-      - name: Ejecutar lint
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Importar el esquema (tablas, vistas, procedimientos y triggers)
+        run: mysql -h 127.0.0.1 -uroot -proot < database.sql
+      - name: Lint
         run: npm run lint
+      - name: Pruebas (unitarias + integración contra MySQL) con cobertura
+        run: npm run test:coverage
 
-      - name: Ejecutar tests
-        run: npm test
+  frontend:
+    name: Frontend (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - name: Lint
+        run: npm run lint
+      - name: Build de producción
+        run: npm run build
+
+  seguridad:
+    name: Auditoría de dependencias (npm audit)
+    runs-on: ubuntu-latest
+    continue-on-error: true   # informa vulnerabilidades sin bloquear el desarrollo; se revisa en cada entrega
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Backend (dependencias de producción, severidad alta o crítica)
+        run: cd backend && npm ci && npm audit --omit=dev --audit-level=high
+      - name: Frontend (dependencias de producción, severidad alta o crítica)
+        run: cd frontend && npm ci --legacy-peer-deps && npm audit --omit=dev --audit-level=high
+
+  docker:
+    name: Docker (compose válido y las imágenes compilan)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Variables de ejemplo
+        run: cp .env.example .env
+      - name: Validar docker-compose.yml (desarrollo)
+        run: docker compose config --quiet
+      - name: Validar docker-compose.prod.yml (producción)
+        run: JWT_SECRET=ci SMTP_HOST=ci docker compose -f docker-compose.prod.yml --env-file .env.production.example config --quiet
+      - name: Compilar las imágenes
+        run: docker compose build
