@@ -145,6 +145,7 @@ export default function Login() {
         setError(result.error || 'Credenciales incorrectas');
       }
     } catch (error) {
+      console.error('Error al iniciar sesión:', error);
       setError('Error al conectar con el servidor');
       setLoading(false);
     }
@@ -180,6 +181,7 @@ export default function Login() {
     e.preventDefault();
     setRegError('');
     const { name, email, password, confirmPassword, role, childName, childDoc, parentesco, phone } = regData;
+<<<<<<< HEAD
     if (!privacyAccepted || !isAdult) { setRegError('Debes aceptar la política de privacidad y confirmar ser mayor de edad.'); return; }
     if (!name || !email || !password || !confirmPassword) { setRegError('Todos los campos obligatorios deben estar llenos.'); return; }
     if (password !== confirmPassword) { setRegError('Las contraseñas no coinciden.'); return; }
@@ -189,15 +191,66 @@ export default function Login() {
     setRegLoading(true);
     const result = await register({
       nombre: name, email, password, rol: role,
+=======
+    
+    if (!privacyAccepted || !isAdult) {
+      setRegError('Debes aceptar la política de privacidad y confirmar ser mayor de edad.');
+      return;
+    }
+    
+    if (!name || !email || !password || !confirmPassword) {
+      setRegError('Todos los campos obligatorios deben estar llenos.');
+      return;
+    }
+    
+    if (password !== confirmPassword) {
+      setRegError('Las contraseñas no coinciden.');
+      return;
+    }
+    
+    if (password.length < 6) {
+      setRegError('La contraseña debe tener mínimo 6 caracteres.');
+      return;
+    }
+    
+    if (role === 'padre') {
+      if (!childName || !childDoc || !phone) {
+        setRegError('Para padres, todos los datos del hijo/a son obligatorios.');
+        return;
+      }
+    }
+
+    setRegLoading(true);
+
+    const result = await register({
+      nombre: name,
+      email,
+      password,
+      rol: role,
+>>>>>>> 0e792d27f19e3ca1498f3707c336020dc6e53a7e
       telefono: role === 'padre' ? phone : '',
       hijo: role === 'padre' ? childName : '',
       parentesco: role === 'padre' ? parentesco : '',
       documentoHijo: role === 'padre' ? childDoc : ''
     });
+<<<<<<< HEAD
     setRegLoading(false);
 
     if (!result.success) { setRegError(result.error || 'No se pudo completar el registro.'); return; }
     setRegSuccess(true);
+=======
+
+    setRegLoading(false);
+
+    if (!result.success) {
+      setRegError(result.error || 'No se pudo completar el registro.');
+      return;
+    }
+    
+    setRegSuccess(true);
+    setRegError('');
+    
+>>>>>>> 0e792d27f19e3ca1498f3707c336020dc6e53a7e
     setTimeout(() => {
       setShowRegister(false);
       setRegSuccess(false);
@@ -421,10 +474,108 @@ export default function Login() {
 
                 {regError && <div className="bg-club-red/20 border border-club-red/30 rounded-xl p-3 text-club-red-light text-sm">{regError}</div>}
 
+<<<<<<< HEAD
                 <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} type="submit" disabled={regLoading} className="w-full bg-club-green hover:bg-club-green-light text-white font-semibold py-3 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                   {regLoading ? <div className="flex items-center justify-center gap-2"><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />Creando cuenta...</div> : 'Crear cuenta'}
                 </motion.button>
               </form>
+=======
+                  <div>
+                    <label className="block text-xs font-medium text-white/70 mb-1">Confirmar contraseña *</label>
+                    <div className="relative">
+                      <input 
+                        type={showRegConfirmPassword ? "text" : "password"} 
+                        value={regData.confirmPassword}
+                        onChange={(e) => setRegData({...regData, confirmPassword: e.target.value})}
+                        className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-white/20 focus:ring-2 focus:ring-club-green outline-none pr-10" 
+                        placeholder="Repite tu contraseña" 
+                        required 
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
+                      >
+                        {showRegConfirmPassword ? '👁️' : '👁️‍🗨️'}
+                      </button>
+                    </div>
+                    <PasswordMatchIndicator />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-white/70 mb-1">Rol</label>
+                    <select 
+                      value={regData.role}
+                      onChange={(e) => setRegData({...regData, role: e.target.value})}
+                      className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:ring-2 focus:ring-club-green outline-none"
+                    >
+                      <option value="padre" className="bg-club-dark-2">Padre de familia / Acudiente</option>
+                      <option value="profesor" className="bg-club-dark-2">Profesor</option>
+                      <option value="admin" className="bg-club-dark-2">Administrador</option>
+                    </select>
+                  </div>
+
+                  {regData.role === 'padre' && (
+                    <div className="bg-white/5 rounded-xl p-3 border border-club-green/15 space-y-3">
+                      <p className="text-[11px] text-club-green-light font-semibold flex items-center gap-1.5 mb-1">
+                        <span>👶</span> Datos del estudiante (hijo/a)
+                      </p>
+                      <div>
+                        <label className="block text-[11px] font-medium text-white/60 mb-1">Nombre completo del hijo/a *</label>
+                        <input 
+                          type="text" 
+                          value={regData.childName}
+                          onChange={(e) => setRegData({...regData, childName: e.target.value})}
+                          className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-white/20 focus:ring-2 focus:ring-club-green outline-none" 
+                          placeholder="Nombre del estudiante" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-white/60 mb-1">Documento de identidad del hijo/a *</label>
+                        <input 
+                          type="text" 
+                          value={regData.childDoc}
+                          onChange={(e) => setRegData({...regData, childDoc: e.target.value})}
+                          className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-white/20 focus:ring-2 focus:ring-club-green outline-none" 
+                          placeholder="Ej: 1123456789" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-white/60 mb-1">Parentesco *</label>
+                        <select 
+                          value={regData.parentesco}
+                          onChange={(e) => setRegData({...regData, parentesco: e.target.value})}
+                          className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:ring-2 focus:ring-club-green outline-none"
+                        >
+                          <option value="Padre">Padre</option>
+                          <option value="Madre">Madre</option>
+                          <option value="Acudiente">Acudiente</option>
+                          <option value="Tutor legal">Tutor legal</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-white/60 mb-1">Teléfono de contacto *</label>
+                        <input 
+                          type="tel" 
+                          value={regData.phone}
+                          onChange={(e) => setRegData({...regData, phone: e.target.value})}
+                          className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-white/20 focus:ring-2 focus:ring-club-green outline-none" 
+                          placeholder="Ej: 300 555 6677" 
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <button 
+                    type="submit" 
+                    disabled={regLoading}
+                    className="w-full bg-club-red hover:bg-club-red-light text-white font-semibold py-3 rounded-xl transition-all hover:-translate-y-0.5 flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                  >
+                    <span>👤</span> {regLoading ? 'Creando cuenta...' : 'Crear Cuenta'}
+                  </button>
+                </form>
+              </>
+>>>>>>> 0e792d27f19e3ca1498f3707c336020dc6e53a7e
             )}
           </motion.div>
         </div>
