@@ -1,0 +1,13 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+coverage
+test
+database.sql
+*.md
+.git
+.gitignore
+Dockerfile
+.dockerignore

@@ -1,8 +1,20 @@
+# Dependencias y compilados
+node_modules/
+dist/
+coverage/
+
+# Variables de entorno: NUNCA se suben (usa los .env.example como plantilla)
 .env
-<<<<<<< HEAD
-.env.local
-.env.*.local
-=======
-node_modules
-dist
->>>>>>> 0e792d27f19e3ca1498f3707c336020dc6e53a7e
+.env.*
+!.env.example
+
+# Registros
+*.log
+npm-debug.log*
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

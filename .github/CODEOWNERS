@@ -1,0 +1,39 @@
+# Cada ruta tiene un RESPONSABLE: GitHub lo pide automáticamente como revisor de los cambios en esa ruta
+# y así queda evidencia de quién responde por cada parte. Reemplaza @integranteN por los usuarios reales.
+# (El revisor de un PR debe ser DISTINTO a quien lo escribió: revisión cruzada.)
+
+# Integrante 1 · Seguridad, autenticación y correo
+/backend/controllers/authController.cjs      @integrante1
+/backend/middleware/                         @integrante1
+/backend/services/correo.cjs                 @integrante1
+/backend/test/reset.test.cjs                 @integrante1
+/backend/test/correo.test.cjs                @integrante1
+
+# Integrante 2 · Base de datos, respaldo y datos de demostración
+/backend/database.sql                        @integrante2
+/backend/migraciones/                        @integrante2
+/scripts/                                    @integrante2
+/backend/scripts/                            @integrante2
+/docs/03-plan-de-respaldo.md                 @integrante2
+
+# Integrante 3 · Pagos, despliegue y CI
+/backend/services/pagos.cjs                  @integrante3
+/backend/services/pasarela.cjs               @integrante3
+/backend/controllers/pagoController.cjs      @integrante3
+/docker-compose*.yml                         @integrante3
+/Caddyfile                                   @integrante3
+/.github/workflows/                          @integrante3
+/docs/06-plan-de-implantacion.md             @integrante3
+/docs/11-despliegue.md                       @integrante3
+
+# Integrante 4 · Frontend y manual de usuario
+/frontend/                                   @integrante4
+/docs/05-manual-de-usuario.md                @integrante4
+
+# Integrante 5 · Sanciones, calidad y pruebas
+/backend/controllers/sancionController.cjs   @integrante5
+/backend/services/sanciones.cjs              @integrante5
+/backend/test/                               @integrante5
+/docs/02-plan-de-pruebas.md                  @integrante5
+/docs/07-plan-de-calidad.md                  @integrante5
+/docs/08-informe-verificacion-calidad.md     @integrante5

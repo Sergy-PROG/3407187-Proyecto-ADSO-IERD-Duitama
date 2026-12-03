@@ -1,0 +1,59 @@
+{
+  "name": "backend-escuela-futbol",
+  "version": "2.0.0",
+  "description": "API de la Escuela de Fútbol IERD Duitama (usuarios unificados, inscripciones y pagos con pasarela)",
+  "main": "server.cjs",
+  "scripts": {
+    "start": "node server.cjs",
+    "dev": "node --watch server.cjs",
+    "lint": "eslint .",
+    "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2",
+    "express": "5.2.1",
+    "jsonwebtoken": "9.0.3",
+    "mysql2": "3.23.2",
+    "nodemailer": "^10.6.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 30000,
+    "collectCoverageFrom": [
+      "controllers/**/*.cjs",
+      "services/**/*.cjs",
+      "middleware/**/*.cjs",
+      "utils/**/*.cjs",
+      "app.cjs"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 80,
+        "branches": 70,
+        "functions": 90,
+        "lines": 85
+      }
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "jest": "^30.5.2",
+    "mailparser": "^3.14.5",
+    "smtp-server": "^3.21.6",
+    "supertest": "^7.3.1"
+  }
+}

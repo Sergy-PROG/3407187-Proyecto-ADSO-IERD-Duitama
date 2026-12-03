@@ -1,0 +1,97 @@
+# Despliegue de PRODUCCIÓN: un solo dominio con HTTPS automático (Caddy).
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Diferencias con docker-compose.yml (desarrollo):
+#   - La base de datos, el backend y el frontend NO publican puertos: solo Caddy (80/443) es visible.
+#   - El frontend llama al backend por la misma dirección (/api): sin CORS y con un único certificado.
+#   - Reinicio automático, token de recuperación jamás en la respuesta y configuración desde .env.production.
+name: escuela-futbol-prod
+
+services:
+  db:
+    image: mysql:8
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env.production}
+      MYSQL_DATABASE: escuela_futbol
+      MYSQL_USER: ${DB_USER:-app_escuela}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env.production}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./backend/database.sql:/docker-entrypoint-initdb.d/01-database.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: always
+    environment:
+      PORT: 5000
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-app_escuela}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: escuela_futbol
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env.production}
+      FRONTEND_URL: https://${DOMINIO:?Define DOMINIO en .env.production}
+      CORS_ORIGIN: https://${DOMINIO}
+      TRUST_PROXY: "true"                      # detrás de Caddy: usa la IP real del cliente (límites de intentos)
+      PASARELA_MODO: ${PASARELA_MODO:-simulado}
+      WOMPI_ENV: ${WOMPI_ENV:-production}
+      WOMPI_PUBLIC_KEY: ${WOMPI_PUBLIC_KEY:-}
+      WOMPI_INTEGRITY_SECRET: ${WOMPI_INTEGRITY_SECRET:-}
+      WOMPI_EVENTS_SECRET: ${WOMPI_EVENTS_SECRET:-}
+      PAGO_MONTO_MINIMO: ${PAGO_MONTO_MINIMO:-5000}
+      SMTP_HOST: ${SMTP_HOST:?Define SMTP_HOST (correo para restablecer contraseñas)}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Escuela de Fútbol IERD <no-reply@localhost>}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      EXPOSE_RESET_TOKEN: "false"              # en producción NUNCA en la respuesta: solo por correo
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api                     # misma dirección que la página (Caddy enruta /api al backend)
+    restart: always
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data                       # aquí se guardan los certificados HTTPS
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:
