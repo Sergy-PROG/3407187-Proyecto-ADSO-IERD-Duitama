@@ -1,3 +1,8 @@
 .env
+<<<<<<< HEAD
+.env.local
+.env.*.local
+=======
 node_modules
 dist
+>>>>>>> 0e792d27f19e3ca1498f3707c336020dc6e53a7e
