@@ -97,7 +97,6 @@ export const api = {
     return data; // { success, user }
   },
 
-<<<<<<< HEAD
   async forgotPassword(email, rol) {
     const res = await fetch(`${API_URL}/auth/forgot-password`, {
       method: 'POST',
@@ -120,8 +119,7 @@ export const api = {
     return data; // { success, message }
   },
 
-=======
->>>>>>> 0e792d27f19e3ca1498f3707c336020dc6e53a7e
+
   async updateProfile(profileData) {
     const data = await request('/auth/profile', { method: 'PUT', body: profileData });
     return data; // { success, user }

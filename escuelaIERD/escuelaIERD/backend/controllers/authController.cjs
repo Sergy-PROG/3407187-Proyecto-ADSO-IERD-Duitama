@@ -7,8 +7,6 @@ require('dotenv').config();
 // Costo de hashing bcrypt — balance entre seguridad y rendimiento (estándar recomendado)
 const SALT_ROUNDS = 10;
 
- HEAD
-// El enlace de restablecimiento vence 1 hora después de solicitarse
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const login = async (req, res) => {
   try {
