@@ -119,6 +119,7 @@ export const api = {
     return data; // { success, message }
   },
 
+
   async updateProfile(profileData) {
     const data = await request('/auth/profile', { method: 'PUT', body: profileData });
     return data; // { success, user }
