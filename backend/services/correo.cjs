@@ -1,28 +1,60 @@
 const nodemailer = require('nodemailer');
 
-// Envío de correos. Modos (MAIL_MODE; por defecto "smtp" si hay SMTP_HOST, si no "consola"):
+// Envío de correos. Modos (MAIL_MODE; por defecto "brevo" si hay BREVO_API_KEY, "smtp" si hay SMTP_HOST, si no "consola"):
+//  * brevo   : envía por API HTTP de Brevo (puerto 443 HTTPS, ideal para Railway)
 //  * smtp    : envía por SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE)
 //  * consola : NO envía; imprime el mensaje en el log (solo desarrollo; en producción falla)
 //  * json    : guarda el mensaje en `bandeja` (para las pruebas automáticas)
 const bandeja = [];
 
-const modo = () => process.env.MAIL_MODE || (process.env.SMTP_HOST ? 'smtp' : 'consola');
-const correoConfigurado = () => ['smtp', 'json'].includes(modo());
+const modo = () => process.env.MAIL_MODE || (process.env.BREVO_API_KEY ? 'brevo' : (process.env.SMTP_HOST ? 'smtp' : 'consola'));
+const correoConfigurado = () => ['smtp', 'brevo', 'json'].includes(modo());
 const remitente = () => process.env.MAIL_FROM || 'Escuela de Fútbol IERD <no-reply@localhost>';
 
 const escaparHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function parsearRemitente(valor) {
+  const match = String(valor).match(/^(.*?)<([^>]+)>$/);
+  if (match) return { name: match[1].trim() || 'Escuela de Fútbol IERD', email: match[2].trim() };
+  return { name: 'Escuela de Fútbol IERD', email: String(valor).trim() };
+}
 
 function crearTransporte() {
   const puerto = Number(process.env.SMTP_PORT) || 587;
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: puerto,
-    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : puerto === 465, // 465 = TLS directo; 587 = STARTTLS
+    secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : puerto === 465,
     auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000
   });
+}
+
+async function enviarPorBrevo({ from, to, subject, text, html }) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': process.env.BREVO_API_KEY
+    },
+    body: JSON.stringify({
+      sender: parsearRemitente(from),
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html
+    }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!res.ok) {
+    const detalle = await res.text();
+    throw new Error(`Brevo API ${res.status}: ${detalle}`);
+  }
+  const data = await res.json();
+  return { modo: 'brevo', id: data.messageId };
 }
 
 async function enviarCorreo({ to, subject, text, html }) {
@@ -37,6 +69,9 @@ async function enviarCorreo({ to, subject, text, html }) {
     if (process.env.NODE_ENV === 'production') throw new Error('SMTP no configurado (define SMTP_HOST, SMTP_USER y SMTP_PASS)');
     console.log(`[correo:consola] Para: ${to} | Asunto: ${subject}\n${text}\n`);
     return { modo: m };
+  }
+  if (m === 'brevo') {
+    return enviarPorBrevo(mensaje);
   }
   const info = await crearTransporte().sendMail(mensaje);
   return { modo: m, id: info.messageId };
